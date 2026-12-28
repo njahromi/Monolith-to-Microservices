@@ -1,33 +1,38 @@
-import React, { useState, useEffect } from 'react'
+import { useEffect, useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
 import { motion } from 'framer-motion'
-import { 
+import {
   PuzzlePieceIcon,
   PlusIcon,
   TrashIcon,
   InformationCircleIcon,
-  ChartBarIcon
+  ChartBarIcon,
 } from '@heroicons/react/24/outline'
-import { useApp } from '../context/AppContext'
+import { useApp } from '../hooks/useApp'
+
+const emptyService = {
+  name: '',
+  description: '',
+  businessDomain: '',
+  responsibilities: '',
+  dataEntities: '',
+  dependencies: '',
+  team: '',
+  priority: 'medium',
+}
 
 const ServiceDecomposition = () => {
+  const navigate = useNavigate()
   const { state, actions } = useApp()
   const [services, setServices] = useState(state.identifiedServices || [])
   const [showAddForm, setShowAddForm] = useState(false)
-  const [newService, setNewService] = useState({
-    name: '',
-    description: '',
-    businessDomain: '',
-    responsibilities: '',
-    dataEntities: '',
-    dependencies: '',
-    team: '',
-    priority: 'medium'
-  })
+  const [newService, setNewService] = useState(emptyService)
+  const businessDomains = state.systemData.businessDomains
 
   useEffect(() => {
-    if (state.businessDomains && state.businessDomains.length > 0 && services.length === 0) {
-      // Auto-generate initial services based on business domains
-      const autoServices = state.businessDomains.map(domain => ({
+    if (businessDomains.length > 0 && services.length === 0 && (state.identifiedServices || []).length === 0) {
+      const autoServices = businessDomains.map((domain, index) => ({
+        id: `domain-${index}-${domain}`,
         name: `${domain} Service`,
         description: `Handles all ${domain.toLowerCase()} related operations`,
         businessDomain: domain,
@@ -35,25 +40,16 @@ const ServiceDecomposition = () => {
         dataEntities: `${domain} entities`,
         dependencies: '',
         team: '',
-        priority: 'medium'
+        priority: 'medium',
       }))
       setServices(autoServices)
     }
-  }, [state.businessDomains, services.length])
+  }, [businessDomains, services.length, state.identifiedServices])
 
   const handleAddService = () => {
     if (newService.name && newService.businessDomain) {
       setServices([...services, { ...newService, id: Date.now() }])
-      setNewService({
-        name: '',
-        description: '',
-        businessDomain: '',
-        responsibilities: '',
-        dataEntities: '',
-        dependencies: '',
-        team: '',
-        priority: 'medium'
-      })
+      setNewService(emptyService)
       setShowAddForm(false)
     }
   }
@@ -64,6 +60,7 @@ const ServiceDecomposition = () => {
 
   const handleSaveServices = () => {
     actions.setIdentifiedServices(services)
+    navigate('/migration-planning')
   }
 
   const getPriorityColor = (priority) => {
@@ -76,7 +73,7 @@ const ServiceDecomposition = () => {
   }
 
   const calculateCouplingScore = (service) => {
-    const dependencies = service.dependencies ? service.dependencies.split(',').length : 0
+    const dependencies = service.dependencies ? service.dependencies.split(',').filter((item) => item.trim()).length : 0
     if (dependencies === 0) return { score: 'Low', color: 'text-success-600' }
     if (dependencies <= 2) return { score: 'Medium', color: 'text-warning-600' }
     return { score: 'High', color: 'text-danger-600' }
@@ -84,7 +81,6 @@ const ServiceDecomposition = () => {
 
   return (
     <div className="max-w-6xl mx-auto space-y-6">
-      {/* Header */}
       <div className="text-center">
         <h1 className="text-3xl font-bold text-gray-900 mb-2">Service Decomposition</h1>
         <p className="text-gray-600">
@@ -92,9 +88,8 @@ const ServiceDecomposition = () => {
         </p>
       </div>
 
-      {/* Analysis Status */}
       {!state.isAnalysisComplete && (
-        <motion.div 
+        <motion.div
           className="card bg-warning-50 border-warning-200"
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
@@ -113,7 +108,6 @@ const ServiceDecomposition = () => {
         </motion.div>
       )}
 
-      {/* Service Statistics */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
         <div className="card text-center">
           <div className="text-2xl font-bold text-primary-600">{services.length}</div>
@@ -121,28 +115,28 @@ const ServiceDecomposition = () => {
         </div>
         <div className="card text-center">
           <div className="text-2xl font-bold text-success-600">
-            {services.filter(s => s.priority === 'high').length}
+            {services.filter((s) => s.priority === 'high').length}
           </div>
           <div className="text-sm text-gray-500">High Priority</div>
         </div>
         <div className="card text-center">
           <div className="text-2xl font-bold text-warning-600">
-            {services.filter(s => calculateCouplingScore(s).score === 'High').length}
+            {services.filter((s) => calculateCouplingScore(s).score === 'High').length}
           </div>
           <div className="text-sm text-gray-500">High Coupling</div>
         </div>
         <div className="card text-center">
-          <div className="text-2xl font-bold text-info-600">
-            {new Set(services.map(s => s.businessDomain)).size}
+          <div className="text-2xl font-bold text-primary-600">
+            {new Set(services.map((s) => s.businessDomain).filter(Boolean)).size}
           </div>
           <div className="text-sm text-gray-500">Business Domains</div>
         </div>
       </div>
 
-      {/* Add Service Button */}
       <div className="flex justify-between items-center">
-        <h2 className="section-title">Identified Services</h2>
+        <h2 className="section-title mb-0">Identified Services</h2>
         <button
+          type="button"
           onClick={() => setShowAddForm(true)}
           className="btn-primary flex items-center space-x-2"
         >
@@ -151,9 +145,8 @@ const ServiceDecomposition = () => {
         </button>
       </div>
 
-      {/* Add Service Form */}
       {showAddForm && (
-        <motion.div 
+        <motion.div
           className="card"
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
@@ -161,100 +154,108 @@ const ServiceDecomposition = () => {
           <h3 className="subsection-title">Add New Service</h3>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
+              <label htmlFor="service-name" className="block text-sm font-medium text-gray-700 mb-2">
                 Service Name *
               </label>
               <input
+                id="service-name"
                 type="text"
                 value={newService.name}
-                onChange={(e) => setNewService({...newService, name: e.target.value})}
+                onChange={(e) => setNewService({ ...newService, name: e.target.value })}
                 className="input-field"
                 placeholder="e.g., User Management Service"
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
+              <label htmlFor="service-domain" className="block text-sm font-medium text-gray-700 mb-2">
                 Business Domain *
               </label>
               <select
+                id="service-domain"
                 value={newService.businessDomain}
-                onChange={(e) => setNewService({...newService, businessDomain: e.target.value})}
+                onChange={(e) => setNewService({ ...newService, businessDomain: e.target.value })}
                 className="input-field"
               >
                 <option value="">Select domain</option>
-                {state.businessDomains?.map(domain => (
+                {businessDomains.map((domain) => (
                   <option key={domain} value={domain}>{domain}</option>
                 ))}
                 <option value="Other">Other</option>
               </select>
             </div>
             <div className="md:col-span-2">
-              <label className="block text-sm font-medium text-gray-700 mb-2">
+              <label htmlFor="service-description" className="block text-sm font-medium text-gray-700 mb-2">
                 Description
               </label>
               <textarea
+                id="service-description"
                 value={newService.description}
-                onChange={(e) => setNewService({...newService, description: e.target.value})}
+                onChange={(e) => setNewService({ ...newService, description: e.target.value })}
                 className="input-field"
                 rows={3}
                 placeholder="Describe the service's purpose and functionality..."
               />
             </div>
             <div className="md:col-span-2">
-              <label className="block text-sm font-medium text-gray-700 mb-2">
+              <label htmlFor="service-responsibilities" className="block text-sm font-medium text-gray-700 mb-2">
                 Responsibilities
               </label>
               <input
+                id="service-responsibilities"
                 type="text"
                 value={newService.responsibilities}
-                onChange={(e) => setNewService({...newService, responsibilities: e.target.value})}
+                onChange={(e) => setNewService({ ...newService, responsibilities: e.target.value })}
                 className="input-field"
                 placeholder="e.g., User authentication, profile management, permissions"
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
+              <label htmlFor="service-entities" className="block text-sm font-medium text-gray-700 mb-2">
                 Data Entities
               </label>
               <input
+                id="service-entities"
                 type="text"
                 value={newService.dataEntities}
-                onChange={(e) => setNewService({...newService, dataEntities: e.target.value})}
+                onChange={(e) => setNewService({ ...newService, dataEntities: e.target.value })}
                 className="input-field"
                 placeholder="e.g., User, Profile, Role"
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
+              <label htmlFor="service-dependencies" className="block text-sm font-medium text-gray-700 mb-2">
                 Dependencies
               </label>
               <input
+                id="service-dependencies"
                 type="text"
                 value={newService.dependencies}
-                onChange={(e) => setNewService({...newService, dependencies: e.target.value})}
+                onChange={(e) => setNewService({ ...newService, dependencies: e.target.value })}
                 className="input-field"
                 placeholder="e.g., Notification Service, Auth Service"
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
+              <label htmlFor="service-team" className="block text-sm font-medium text-gray-700 mb-2">
                 Assigned Team
               </label>
               <input
+                id="service-team"
                 type="text"
                 value={newService.team}
-                onChange={(e) => setNewService({...newService, team: e.target.value})}
+                onChange={(e) => setNewService({ ...newService, team: e.target.value })}
                 className="input-field"
                 placeholder="e.g., Team Alpha"
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
+              <label htmlFor="service-priority" className="block text-sm font-medium text-gray-700 mb-2">
                 Priority
               </label>
               <select
+                id="service-priority"
                 value={newService.priority}
-                onChange={(e) => setNewService({...newService, priority: e.target.value})}
+                onChange={(e) => setNewService({ ...newService, priority: e.target.value })}
                 className="input-field"
               >
                 <option value="low">Low</option>
@@ -265,14 +266,17 @@ const ServiceDecomposition = () => {
           </div>
           <div className="flex justify-end space-x-3 mt-6">
             <button
+              type="button"
               onClick={() => setShowAddForm(false)}
               className="btn-secondary"
             >
               Cancel
             </button>
             <button
+              type="button"
               onClick={handleAddService}
-              className="btn-primary"
+              disabled={!newService.name || !newService.businessDomain}
+              className="btn-primary disabled:opacity-50 disabled:cursor-not-allowed"
             >
               Add Service
             </button>
@@ -280,13 +284,17 @@ const ServiceDecomposition = () => {
         </motion.div>
       )}
 
-      {/* Services List */}
       <div className="space-y-4">
+        {services.length === 0 && (
+          <div className="card text-center text-gray-600">
+            No services yet. Complete system analysis to auto-generate services from business domains, or add one manually.
+          </div>
+        )}
         {services.map((service, index) => {
           const couplingScore = calculateCouplingScore(service)
-          
+
           return (
-            <motion.div 
+            <motion.div
               key={service.id || index}
               className="card"
               initial={{ opacity: 0, y: 20 }}
@@ -295,16 +303,16 @@ const ServiceDecomposition = () => {
             >
               <div className="flex items-start justify-between">
                 <div className="flex-1">
-                  <div className="flex items-center space-x-3 mb-3">
+                  <div className="flex flex-wrap items-center gap-3 mb-3">
                     <h3 className="text-lg font-semibold text-gray-900">{service.name}</h3>
                     <span className={`px-2 py-1 text-xs font-medium rounded-full border ${getPriorityColor(service.priority)}`}>
                       {service.priority}
                     </span>
-                    <span className={`px-2 py-1 text-xs font-medium rounded-full bg-gray-100 text-gray-800`}>
+                    <span className="px-2 py-1 text-xs font-medium rounded-full bg-gray-100 text-gray-800">
                       Coupling: {couplingScore.score}
                     </span>
                   </div>
-                  
+
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
                     <div>
                       <span className="font-medium text-gray-700">Domain:</span> {service.businessDomain}
@@ -326,10 +334,12 @@ const ServiceDecomposition = () => {
                     </div>
                   </div>
                 </div>
-                
+
                 <button
+                  type="button"
                   onClick={() => handleRemoveService(index)}
                   className="ml-4 p-2 text-gray-400 hover:text-danger-600 transition-colors"
+                  aria-label={`Remove ${service.name}`}
                 >
                   <TrashIcon className="w-5 h-5" />
                 </button>
@@ -339,10 +349,10 @@ const ServiceDecomposition = () => {
         })}
       </div>
 
-      {/* Save Button */}
       {services.length > 0 && (
         <div className="flex justify-center">
           <button
+            type="button"
             onClick={handleSaveServices}
             className="btn-primary flex items-center space-x-2"
           >
@@ -352,23 +362,27 @@ const ServiceDecomposition = () => {
         </div>
       )}
 
-      {/* Completion Status */}
       {state.isDecompositionComplete && (
-        <motion.div 
+        <motion.div
           className="card bg-success-50 border-success-200"
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
         >
-          <div className="flex items-center">
-            <PuzzlePieceIcon className="w-6 h-6 text-success-600 mr-3" />
-            <div>
-              <h3 className="text-lg font-medium text-success-800">
-                Service Decomposition Complete
-              </h3>
-              <p className="text-success-700">
-                {services.length} services have been identified. You can now proceed to migration planning.
-              </p>
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div className="flex items-center">
+              <PuzzlePieceIcon className="w-6 h-6 text-success-600 mr-3" />
+              <div>
+                <h3 className="text-lg font-medium text-success-800">
+                  Service Decomposition Complete
+                </h3>
+                <p className="text-success-700">
+                  {state.identifiedServices.length} services have been identified. You can now proceed to migration planning.
+                </p>
+              </div>
             </div>
+            <Link to="/migration-planning" className="btn-primary text-center">
+              Continue
+            </Link>
           </div>
         </motion.div>
       )}
@@ -376,4 +390,4 @@ const ServiceDecomposition = () => {
   )
 }
 
-export default ServiceDecomposition 
+export default ServiceDecomposition

@@ -53,7 +53,6 @@ A comprehensive web application designed to help corporations identify, plan, an
 - **Routing**: React Router DOM
 - **Icons**: Heroicons
 - **Animations**: Framer Motion
-- **Charts**: Recharts (for future enhancements)
 
 ## 📦 Installation
 
@@ -63,7 +62,7 @@ A comprehensive web application designed to help corporations identify, plan, an
    cd Monolith-to-Microservices
    ```
 
-2. **Install dependencies**
+2. **Install dependencies** (Node.js 18 or later)
    ```bash
    npm install
    ```
@@ -133,7 +132,7 @@ src/
 
 ### Data Persistence
 
-The application automatically saves all data to localStorage, so your progress is preserved between sessions.
+The application automatically saves all data to localStorage, so your progress is preserved between sessions. Use Export to download the plan as JSON, and Settings to import a previously exported plan.
 
 ## 🎨 UI/UX Features
 

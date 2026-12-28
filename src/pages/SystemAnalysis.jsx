@@ -1,72 +1,82 @@
-import React, { useState } from 'react'
+import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
-import { 
-  MagnifyingGlassIcon,
+import {
   InformationCircleIcon,
   CheckCircleIcon,
-  ExclamationTriangleIcon
 } from '@heroicons/react/24/outline'
-import { useApp } from '../context/AppContext'
+import { useApp } from '../hooks/useApp'
+import { parseListInput } from '../utils/planStorage'
+
+const listFieldsFromState = (systemData) => ({
+  externalDependencies: (systemData.externalDependencies || []).join(', '),
+  performanceIssues: (systemData.performanceIssues || []).join(', '),
+  scalabilityIssues: (systemData.scalabilityIssues || []).join(', '),
+  businessDomains: (systemData.businessDomains || []).join(', '),
+})
 
 const SystemAnalysis = () => {
   const { state, actions } = useApp()
   const [currentStep, setCurrentStep] = useState(0)
-  const [formData, setFormData] = useState(state.systemData)
+  const [listFields, setListFields] = useState(() => listFieldsFromState(state.systemData))
+  const formData = state.systemData
 
   const steps = [
     {
       id: 'basic-info',
       title: 'Basic Information',
-      description: 'System name, description, and technology stack'
+      description: 'System name, description, and technology stack',
     },
     {
       id: 'team-structure',
       title: 'Team Structure',
-      description: 'Team size, skills, and organization'
+      description: 'Team size, skills, and organization',
     },
     {
       id: 'performance-metrics',
       title: 'Performance Metrics',
-      description: 'Deployment frequency, failure rates, and lead times'
+      description: 'Deployment frequency, failure rates, and lead times',
     },
     {
       id: 'technical-debt',
       title: 'Technical Debt & Issues',
-      description: 'Code quality, scalability, and maintenance issues'
+      description: 'Code quality, scalability, and maintenance issues',
     },
     {
       id: 'business-domains',
       title: 'Business Domains',
-      description: 'Core business functions and domain boundaries'
-    }
+      description: 'Core business functions and domain boundaries',
+    },
   ]
 
   const handleInputChange = (field, value) => {
-    setFormData(prev => ({
-      ...prev,
-      [field]: value
-    }))
+    actions.updateSystemData({ [field]: value })
   }
 
-  const handleArrayChange = (field, value) => {
-    const items = value.split(',').map(item => item.trim()).filter(item => item)
-    setFormData(prev => ({
-      ...prev,
-      [field]: items
-    }))
+  const persistListField = (field) => {
+    actions.updateSystemData({ [field]: parseListInput(listFields[field]) })
+  }
+
+  const persistAllListFields = () => {
+    actions.updateSystemData({
+      externalDependencies: parseListInput(listFields.externalDependencies),
+      performanceIssues: parseListInput(listFields.performanceIssues),
+      scalabilityIssues: parseListInput(listFields.scalabilityIssues),
+      businessDomains: parseListInput(listFields.businessDomains),
+    })
   }
 
   const handleNext = () => {
+    persistAllListFields()
     if (currentStep < steps.length - 1) {
       setCurrentStep(currentStep + 1)
     } else {
-      // Save all data and complete analysis
-      actions.updateSystemData(formData)
       actions.completeAnalysis()
     }
   }
 
   const handlePrevious = () => {
+    persistAllListFields()
     if (currentStep > 0) {
       setCurrentStep(currentStep - 1)
     }
@@ -75,10 +85,11 @@ const SystemAnalysis = () => {
   const renderBasicInfo = () => (
     <div className="space-y-6">
       <div>
-        <label className="block text-sm font-medium text-gray-700 mb-2">
+        <label htmlFor="system-name" className="block text-sm font-medium text-gray-700 mb-2">
           System Name *
         </label>
         <input
+          id="system-name"
           type="text"
           value={formData.name}
           onChange={(e) => handleInputChange('name', e.target.value)}
@@ -88,10 +99,11 @@ const SystemAnalysis = () => {
       </div>
 
       <div>
-        <label className="block text-sm font-medium text-gray-700 mb-2">
+        <label htmlFor="system-description" className="block text-sm font-medium text-gray-700 mb-2">
           System Description
         </label>
         <textarea
+          id="system-description"
           value={formData.description}
           onChange={(e) => handleInputChange('description', e.target.value)}
           className="input-field"
@@ -101,10 +113,11 @@ const SystemAnalysis = () => {
       </div>
 
       <div>
-        <label className="block text-sm font-medium text-gray-700 mb-2">
+        <label htmlFor="technology-stack" className="block text-sm font-medium text-gray-700 mb-2">
           Primary Technology Stack *
         </label>
         <select
+          id="technology-stack"
           value={formData.technology}
           onChange={(e) => handleInputChange('technology', e.target.value)}
           className="input-field"
@@ -121,10 +134,11 @@ const SystemAnalysis = () => {
       </div>
 
       <div>
-        <label className="block text-sm font-medium text-gray-700 mb-2">
+        <label htmlFor="codebase-size" className="block text-sm font-medium text-gray-700 mb-2">
           Codebase Size
         </label>
         <select
+          id="codebase-size"
           value={formData.codebaseSize}
           onChange={(e) => handleInputChange('codebaseSize', e.target.value)}
           className="input-field"
@@ -138,10 +152,11 @@ const SystemAnalysis = () => {
       </div>
 
       <div>
-        <label className="block text-sm font-medium text-gray-700 mb-2">
+        <label htmlFor="database-type" className="block text-sm font-medium text-gray-700 mb-2">
           Database Type
         </label>
         <select
+          id="database-type"
           value={formData.databaseType}
           onChange={(e) => handleInputChange('databaseType', e.target.value)}
           className="input-field"
@@ -159,13 +174,14 @@ const SystemAnalysis = () => {
   const renderTeamStructure = () => (
     <div className="space-y-6">
       <div>
-        <label className="block text-sm font-medium text-gray-700 mb-2">
+        <label htmlFor="team-size" className="block text-sm font-medium text-gray-700 mb-2">
           Development Team Size *
         </label>
         <input
+          id="team-size"
           type="number"
-          value={formData.teamSize}
-          onChange={(e) => handleInputChange('teamSize', parseInt(e.target.value) || 0)}
+          value={formData.teamSize || ''}
+          onChange={(e) => handleInputChange('teamSize', parseInt(e.target.value, 10) || 0)}
           className="input-field"
           placeholder="Number of developers"
           min="1"
@@ -173,13 +189,15 @@ const SystemAnalysis = () => {
       </div>
 
       <div>
-        <label className="block text-sm font-medium text-gray-700 mb-2">
+        <label htmlFor="external-dependencies" className="block text-sm font-medium text-gray-700 mb-2">
           External Dependencies
         </label>
         <input
+          id="external-dependencies"
           type="text"
-          value={formData.externalDependencies.join(', ')}
-          onChange={(e) => handleArrayChange('externalDependencies', e.target.value)}
+          value={listFields.externalDependencies}
+          onChange={(e) => setListFields((prev) => ({ ...prev, externalDependencies: e.target.value }))}
+          onBlur={() => persistListField('externalDependencies')}
           className="input-field"
           placeholder="e.g., Payment gateway, Email service, Third-party APIs"
         />
@@ -193,10 +211,11 @@ const SystemAnalysis = () => {
   const renderPerformanceMetrics = () => (
     <div className="space-y-6">
       <div>
-        <label className="block text-sm font-medium text-gray-700 mb-2">
+        <label htmlFor="deployment-frequency" className="block text-sm font-medium text-gray-700 mb-2">
           Deployment Frequency
         </label>
         <select
+          id="deployment-frequency"
           value={formData.deploymentFrequency}
           onChange={(e) => handleInputChange('deploymentFrequency', e.target.value)}
           className="input-field"
@@ -211,10 +230,11 @@ const SystemAnalysis = () => {
       </div>
 
       <div>
-        <label className="block text-sm font-medium text-gray-700 mb-2">
+        <label htmlFor="change-failure-rate" className="block text-sm font-medium text-gray-700 mb-2">
           Change Failure Rate (%)
         </label>
         <input
+          id="change-failure-rate"
           type="number"
           value={formData.changeFailureRate}
           onChange={(e) => handleInputChange('changeFailureRate', e.target.value)}
@@ -229,10 +249,11 @@ const SystemAnalysis = () => {
       </div>
 
       <div>
-        <label className="block text-sm font-medium text-gray-700 mb-2">
+        <label htmlFor="mttr" className="block text-sm font-medium text-gray-700 mb-2">
           Mean Time to Recovery (hours)
         </label>
         <input
+          id="mttr"
           type="number"
           value={formData.meanTimeToRecovery}
           onChange={(e) => handleInputChange('meanTimeToRecovery', e.target.value)}
@@ -243,10 +264,11 @@ const SystemAnalysis = () => {
       </div>
 
       <div>
-        <label className="block text-sm font-medium text-gray-700 mb-2">
+        <label htmlFor="lead-time" className="block text-sm font-medium text-gray-700 mb-2">
           Lead Time (days)
         </label>
         <input
+          id="lead-time"
           type="number"
           value={formData.leadTime}
           onChange={(e) => handleInputChange('leadTime', e.target.value)}
@@ -264,10 +286,11 @@ const SystemAnalysis = () => {
   const renderTechnicalDebt = () => (
     <div className="space-y-6">
       <div>
-        <label className="block text-sm font-medium text-gray-700 mb-2">
+        <label htmlFor="technical-debt" className="block text-sm font-medium text-gray-700 mb-2">
           Technical Debt Level
         </label>
         <select
+          id="technical-debt"
           value={formData.technicalDebt}
           onChange={(e) => handleInputChange('technicalDebt', e.target.value)}
           className="input-field"
@@ -281,26 +304,30 @@ const SystemAnalysis = () => {
       </div>
 
       <div>
-        <label className="block text-sm font-medium text-gray-700 mb-2">
+        <label htmlFor="performance-issues" className="block text-sm font-medium text-gray-700 mb-2">
           Performance Issues
         </label>
         <input
+          id="performance-issues"
           type="text"
-          value={formData.performanceIssues.join(', ')}
-          onChange={(e) => handleArrayChange('performanceIssues', e.target.value)}
+          value={listFields.performanceIssues}
+          onChange={(e) => setListFields((prev) => ({ ...prev, performanceIssues: e.target.value }))}
+          onBlur={() => persistListField('performanceIssues')}
           className="input-field"
           placeholder="e.g., Slow database queries, Memory leaks, CPU bottlenecks"
         />
       </div>
 
       <div>
-        <label className="block text-sm font-medium text-gray-700 mb-2">
+        <label htmlFor="scalability-issues" className="block text-sm font-medium text-gray-700 mb-2">
           Scalability Issues
         </label>
         <input
+          id="scalability-issues"
           type="text"
-          value={formData.scalabilityIssues.join(', ')}
-          onChange={(e) => handleArrayChange('scalabilityIssues', e.target.value)}
+          value={listFields.scalabilityIssues}
+          onChange={(e) => setListFields((prev) => ({ ...prev, scalabilityIssues: e.target.value }))}
+          onBlur={() => persistListField('scalabilityIssues')}
           className="input-field"
           placeholder="e.g., Database connection limits, File storage constraints, Network bottlenecks"
         />
@@ -311,13 +338,15 @@ const SystemAnalysis = () => {
   const renderBusinessDomains = () => (
     <div className="space-y-6">
       <div>
-        <label className="block text-sm font-medium text-gray-700 mb-2">
+        <label htmlFor="business-domains" className="block text-sm font-medium text-gray-700 mb-2">
           Core Business Domains
         </label>
         <input
+          id="business-domains"
           type="text"
-          value={formData.businessDomains.join(', ')}
-          onChange={(e) => handleArrayChange('businessDomains', e.target.value)}
+          value={listFields.businessDomains}
+          onChange={(e) => setListFields((prev) => ({ ...prev, businessDomains: e.target.value }))}
+          onBlur={() => persistListField('businessDomains')}
           className="input-field"
           placeholder="e.g., User Management, Order Processing, Inventory Management, Billing"
         />
@@ -332,8 +361,8 @@ const SystemAnalysis = () => {
           <div>
             <h4 className="text-sm font-medium text-blue-800">Business Domain Analysis</h4>
             <p className="text-sm text-blue-700 mt-1">
-              Identifying business domains is crucial for microservices decomposition. 
-              Each domain should represent a cohesive business capability that can be 
+              Identifying business domains is crucial for microservices decomposition.
+              Each domain should represent a cohesive business capability that can be
               developed and deployed independently.
             </p>
           </div>
@@ -363,7 +392,7 @@ const SystemAnalysis = () => {
     const step = steps[currentStep]
     switch (step.id) {
       case 'basic-info':
-        return formData.name && formData.technology
+        return Boolean(formData.name && formData.technology)
       case 'team-structure':
         return formData.teamSize > 0
       default:
@@ -373,7 +402,6 @@ const SystemAnalysis = () => {
 
   return (
     <div className="max-w-4xl mx-auto space-y-6">
-      {/* Header */}
       <div className="text-center">
         <h1 className="text-3xl font-bold text-gray-900 mb-2">System Analysis</h1>
         <p className="text-gray-600">
@@ -381,14 +409,13 @@ const SystemAnalysis = () => {
         </p>
       </div>
 
-      {/* Progress Steps */}
-      <div className="card">
-        <div className="flex items-center justify-between mb-6">
+      <div className="card overflow-x-auto">
+        <div className="flex items-center min-w-max lg:min-w-0 lg:justify-between mb-2">
           {steps.map((step, index) => (
             <div key={step.id} className="flex items-center">
               <div className={`flex items-center justify-center w-8 h-8 rounded-full border-2 ${
-                index <= currentStep 
-                  ? 'bg-primary-600 border-primary-600 text-white' 
+                index <= currentStep
+                  ? 'bg-primary-600 border-primary-600 text-white'
                   : 'border-gray-300 text-gray-500'
               }`}>
                 {index < currentStep ? (
@@ -397,12 +424,12 @@ const SystemAnalysis = () => {
                   <span className="text-sm font-medium">{index + 1}</span>
                 )}
               </div>
-              <div className="ml-3">
+              <div className="ml-3 hidden md:block">
                 <h3 className="text-sm font-medium text-gray-900">{step.title}</h3>
                 <p className="text-xs text-gray-500">{step.description}</p>
               </div>
               {index < steps.length - 1 && (
-                <div className={`w-16 h-0.5 mx-4 ${
+                <div className={`w-8 lg:w-16 h-0.5 mx-3 lg:mx-4 ${
                   index < currentStep ? 'bg-primary-600' : 'bg-gray-300'
                 }`} />
               )}
@@ -411,8 +438,7 @@ const SystemAnalysis = () => {
         </div>
       </div>
 
-      {/* Step Content */}
-      <motion.div 
+      <motion.div
         className="card"
         key={currentStep}
         initial={{ opacity: 0, x: 20 }}
@@ -428,17 +454,18 @@ const SystemAnalysis = () => {
 
         {renderStepContent()}
 
-        {/* Navigation */}
         <div className="flex justify-between mt-8 pt-6 border-t border-gray-200">
           <button
+            type="button"
             onClick={handlePrevious}
             disabled={currentStep === 0}
             className="btn-secondary disabled:opacity-50 disabled:cursor-not-allowed"
           >
             Previous
           </button>
-          
+
           <button
+            type="button"
             onClick={handleNext}
             disabled={!isStepValid()}
             className="btn-primary disabled:opacity-50 disabled:cursor-not-allowed"
@@ -448,23 +475,27 @@ const SystemAnalysis = () => {
         </div>
       </motion.div>
 
-      {/* Completion Status */}
       {state.isAnalysisComplete && (
-        <motion.div 
+        <motion.div
           className="card bg-success-50 border-success-200"
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
         >
-          <div className="flex items-center">
-            <CheckCircleIcon className="w-6 h-6 text-success-600 mr-3" />
-            <div>
-              <h3 className="text-lg font-medium text-success-800">
-                System Analysis Complete
-              </h3>
-              <p className="text-success-700">
-                Your system has been analyzed. You can now proceed to service decomposition.
-              </p>
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div className="flex items-center">
+              <CheckCircleIcon className="w-6 h-6 text-success-600 mr-3" />
+              <div>
+                <h3 className="text-lg font-medium text-success-800">
+                  System Analysis Complete
+                </h3>
+                <p className="text-success-700">
+                  Your system has been analyzed. You can now proceed to service decomposition.
+                </p>
+              </div>
             </div>
+            <Link to="/service-decomposition" className="btn-primary text-center">
+              Continue
+            </Link>
           </div>
         </motion.div>
       )}
@@ -472,4 +503,4 @@ const SystemAnalysis = () => {
   )
 }
 
-export default SystemAnalysis 
+export default SystemAnalysis
